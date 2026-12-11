@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `d3ac9b0ed096ffdf2d3df314273e5ded11ca17e565b0280205b1a2d78241aa23`
+- **SHA-256:** `73fb539761a5888eb53f83af5980a354c3138d4ee9892941932cc61f6898d36f`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -53,6 +53,21 @@ library/settings are not migrated — treat this as a fresh install of the fork.
   first (Robolectric "API level 23 is not available" + localhost-stream tests in
   the untouched FileCoreLibrary module) — none are caused by this fork.
 - **APK built** from the forked tree (universal debug).
+- **Independent review fix pass** (fresh-context reviewer, all verified by tests
+  where a harness exists): fixed a critical Settings crash where the AI timeout
+  was stored as Integer under an EditTextPreference key (now String-persisted +
+  tolerant reader, RED→GREEN test); AI client now also accepts content-part-array,
+  legacy `choices[0].text`, and quoted-number responses (3 new tests, RED→GREEN);
+  foreground rescan no longer uses retry-not-found scrape mode (stock
+  import-completion plain scrape covers new files; drawer Rescan still retries);
+  AI trigger scoped to NOT_FOUND / fallback-match parse failures (not transient
+  network errors) with a once-per-file-per-pass memo; Trakt settings hidden in
+  local-only mode; stale drawer selection can no longer land on a hidden
+  network/cloud entry. Deferred minors (no user-visible breakage): silent 15s
+  manual-rescan debounce, confidence/range clamping, ping `max_tokens` nuance,
+  HTTP disconnect hygiene, blank-vs-default settings fields, no in-app
+  `nova_local_only` toggle (adb `run-as` edit restores), `clean` task still
+  invoking make on Windows under `-PskipNdkBuild`.
 - **Live AI check:** the provider configured in the local OpenCode config was
   reached (tokenharbor.ai) with a well-formed OpenAI-compatible request, but the
   account rejected completions (HTTP 402 on the paid model, 403 on the free model).
@@ -106,3 +121,10 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 - AI only fires when deterministic scraping finds *nothing*; a confidently wrong
   TMDB match from a garbage name is not second-guessed.
 - Pre-existing upstream test failures (above) remain; they predate this fork.
+- `ScraperIntegrationTest` (live TMDB network test, code path untouched by this
+  fork) currently fails on one case (`The Flash S01E01`, ERROR_PARSER from the
+  shared public TMDB key) after passing in earlier full runs the same day —
+  treat as live-network flakiness, re-run when TMDB quota resets.
+- Foreground rescan relies on stock VideoStoreImportService's
+  completion-triggered scrape; a manual drawer rescan within 15s of an
+  automatic trigger is debounced (retry after a few seconds).
