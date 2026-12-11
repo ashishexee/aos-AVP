@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `dfa65732757f4c55a8bfe74fea15f3b45a0a9e687d99ee12a42a16165f02fe43`
+- **SHA-256:** `bea2837c83a4340d8fb9c083455d8c8ab1fda8caafa3729709758daff90d945c`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -56,6 +56,14 @@ library/settings are not migrated — treat this as a fresh install of the fork.
 4. **Credits.** "Made with ❤️ by ashishexee" appears on the version row in
    Settings (tap → https://github.com/ashishexee) and in Settings → About, and
    the drawer footer reads "Nova Local v…".
+5. **Instant external-player launch.** With "Use external player" on, the chosen
+   player is launched directly (no Android resolver on every tap — stock re-asked
+   per mime type). First play with no system default shows a one-time in-app
+   picker; the choice is remembered in `external_player_component` prefs.
+   Change/clear it anytime via Settings → Video → **External player**
+   ("Ask every time" restores stock behaviour). If the remembered player is
+   uninstalled, it is forgotten automatically and the picker returns. Decision
+   logic unit-tested (`ExternalPlayerChoiceTest`, 8 tests).
 
 ## Verification performed
 
@@ -124,7 +132,7 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 ## Commits
 
 - MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities · `125d862` AI metadata context + persistent 2-try budget
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button · `ab86cd0` remembered external player
 - FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
