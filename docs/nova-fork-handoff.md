@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `73fb539761a5888eb53f83af5980a354c3138d4ee9892941932cc61f6898d36f`
+- **SHA-256:** `2b1de56cebdb267ad191d97e03f1e9afec84279325f80f90feeb0183eb0a053c`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -26,7 +26,9 @@ library/settings are not migrated — treat this as a fresh install of the fork.
    files via TMDB. Stock NOVA's "rescan when opening" only refreshed *network shares*
    and was off by default — that's why new local files were invisible until manual rescan.
    Toggle: Settings → Storage → "Rescan local library on open" (default ON).
-   Manual drawer Rescan (left menu, both phone and TV UI) runs the same chain on demand.
+   Manual **Rescan storage** (left menu in both phone and TV UI, and
+   Settings → Storage → "Rescan storage") forces the full chain on demand:
+   whole-volume MediaStore scan + local import + retry-not-found scrape.
 2. **AI fallback for messy filenames.** Deterministic parsing/TMDB first, always.
    Only when that finds nothing, the app asks your AI endpoint to normalize
    filename+folder into `{type,title,year,season,episode}` and retries the TMDB search
@@ -38,9 +40,15 @@ library/settings are not migrated — treat this as a fresh install of the fork.
    AI guesses below 0.3 confidence, TV guesses without season/episode, and any
    HTTP/network failure safely fall back to the stock unscraped state.
 3. **Local-only deload.** Shared folders, media servers, network shortcuts and
-   cloud/provider entries are hidden in both UIs, and the Network-shares settings
-   screen is hidden. Code is retained: pref `nova_local_only=false` (default `true`
-   in this fork) restores everything.
+   cloud/provider entries are hidden in both UIs, and the Network-shares + Trakt
+   settings screens are hidden. Help/FAQ and Sponsor sidebar entries are removed
+   entirely (along with the legacy home.courville.org FAQ/sponsor URLs; upstream
+   LICENSE files are retained as Apache-2.0 requires). Code is retained:
+   pref `nova_local_only=false` (default `true` in this fork) restores the hidden
+   entries exactly as in stock NOVA.
+4. **Credits.** "Made with ❤️ by ashishexee" appears on the version row in
+   Settings (tap → https://github.com/ashishexee) and in Settings → About, and
+   the drawer footer reads "Nova Local v…".
 
 ## Verification performed
 
@@ -109,7 +117,7 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 ## Commits
 
 - MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local`
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal
 - FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
