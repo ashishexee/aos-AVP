@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `929e61285eab9c135dbbe93b4e7076c5252ba8b54d836a96c111f32cbd656d6f`
+- **SHA-256:** `08504444c4fb759ce632d67d02664abef7488b5e28b135fa5f60b3f2cb03dfa3`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -67,6 +67,12 @@ library/settings are not migrated — treat this as a fresh install of the fork.
    and tapping it opens the REX project page. Decision logic unit-tested
    (`ExternalPlayerChoiceTest`); manifest declares `<queries>` package
    visibility for `xyz.mpv.rex` so presence detection works on Android 11+.
+   **Instant local launch:** for local files the tap→REX path is now
+   synchronous — no subtitle-prefetch callback wait, no IndexHelper DB
+   resume gate (REX/mpv ignores the VLC/MX position extras), and local
+   subtitles go via FileProvider URIs instead of per-subtitle HTTP servers.
+   Remote files keep the legacy async path. Remaining tap-to-first-frame
+   time is REX's own cold start, outside this app's control.
 
 ## Verification performed
 
@@ -135,7 +141,7 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 ## Commits
 
 - MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities · `125d862` AI metadata context + persistent 2-try budget
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button · `ab86cd0` remembered external player (superseded) · `a53c0ba` REX Player as THE external player
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button · `ab86cd0` remembered external player (superseded) · `a53c0ba` REX Player as THE external player · `ee65660` instant local REX launch
 - FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
