@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `2b1de56cebdb267ad191d97e03f1e9afec84279325f80f90feeb0183eb0a053c`
+- **SHA-256:** `dfa65732757f4c55a8bfe74fea15f3b45a0a9e687d99ee12a42a16165f02fe43`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -31,14 +31,21 @@ library/settings are not migrated — treat this as a fresh install of the fork.
    whole-volume MediaStore scan + local import + retry-not-found scrape.
 2. **AI fallback for messy filenames.** Deterministic parsing/TMDB first, always.
    Only when that finds nothing, the app asks your AI endpoint to normalize
-   filename+folder into `{type,title,year,season,episode}` and retries the TMDB search
-   once with that suggestion. Configure under Settings → **AI integration**:
-   enable toggle, Base URL (OpenAI-compatible, e.g. `https://api.openai.com/v1`),
-   API key (masked; summary shows only last 4 chars), Model, optional extra headers
-   (`Key: Value` lines), timeout — plus a **Test connection** button.
-   The key stays on-device in app-private prefs; it is never logged or committed.
-   AI guesses below 0.3 confidence, TV guesses without season/episode, and any
-   HTTP/network failure safely fall back to the stock unscraped state.
+   filename+folder+**full file metadata (duration, resolution, file size)** into
+   `{type,title,year,season,episode}` and retries the TMDB search with that
+   suggestion. Per file there are at most **2 automatic AI tries** (persistent
+   counter; try 2 gets "previous title found no match, try a different canonical
+   title" guidance) — after that the file stays in the Non-scraped category for
+   manual handling. In the Get Info dialog of any non-scraped file there is now
+   a **Get info by AI** button: it runs the same AI normalization (fresh 2-try
+   budget on explicit manual use) and drops the suggestion into the stock manual
+   TMDB search so you pick the match as usual. Configure under
+   Settings → **AI integration**: enable toggle, Base URL (OpenAI-compatible,
+   e.g. `https://api.openai.com/v1`), API key (masked; summary shows only last
+   4 chars), Model, optional extra headers (`Key: Value` lines), timeout — plus
+   a **Test connection** button. The key stays on-device in app-private prefs;
+   it is never logged or committed. AI guesses below 0.3 confidence, TV guesses
+   without season/episode, and any HTTP/network failure safely fall back.
 3. **Local-only deload.** Shared folders, media servers, network shortcuts and
    cloud/provider entries are hidden in both UIs, and the Network-shares + Trakt
    settings screens are hidden. Help/FAQ and Sponsor sidebar entries are removed
@@ -116,8 +123,8 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 
 ## Commits
 
-- MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal
+- MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities · `125d862` AI metadata context + persistent 2-try budget
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button
 - FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
