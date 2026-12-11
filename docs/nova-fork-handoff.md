@@ -5,16 +5,18 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 ## Deliverable APK
 
-- **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova-6060012-6.6.12-debug.apk`
-- **Size:** 112 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `254fd7d6c307b2e1f8a9c8441f7e63acb8bc3c3af1a407997bbcc37da9b29b4e`
+- **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
+- **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
+- **SHA-256:** `d3ac9b0ed096ffdf2d3df314273e5ded11ca17e565b0280205b1a2d78241aa23`
+- **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
-Install: copy to phone, allow installs from Files/browser, open APK. It installs alongside
-stock NOVA as `org.courville.nova` — **uninstall stock first or sign-overwrite conflicts**
-(same package + different debug signature). Your existing library database/media.db is
-preserved on upgrade installs with the same signature only; a fresh debug-signed install
-starts with an empty library but your files on storage are untouched.
+Install: copy to phone, allow installs from Files/browser, open APK. The fork uses its own
+package id (`org.courville.nova.local`) and provider authorities, so it installs
+**side-by-side with stock NOVA** — keep both, pick by icon/label ("Nova Local").
+It has its own empty library database on first run (your media files on storage are
+untouched; the rescan-on-open import indexes them automatically). Stock NOVA's
+library/settings are not migrated — treat this as a fresh install of the fork.
 
 ## What changed
 
@@ -91,8 +93,9 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 
 ## Commits
 
-- MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding
+- MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local`
+- FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
 ## Known limitations
