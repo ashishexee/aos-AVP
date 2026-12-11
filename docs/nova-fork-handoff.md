@@ -1,0 +1,105 @@
+# NOVA Local-Only Fork — Handoff
+
+Built 2026-12-12 from NOVA v6.6 (`aos-AVP` manifest + `aos-Video` + `aos-MediaLib` + `aos-FileCoreLibrary`).
+Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan: `docs/superpowers/plans/2026-12-12-nova-local-rescan-ai.md`
+
+## Deliverable APK
+
+- **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova-6060012-6.6.12-debug.apk`
+- **Size:** 112 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
+- **SHA-256:** `254fd7d6c307b2e1f8a9c8441f7e63acb8bc3c3af1a407997bbcc37da9b29b4e`
+- Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
+
+Install: copy to phone, allow installs from Files/browser, open APK. It installs alongside
+stock NOVA as `org.courville.nova` — **uninstall stock first or sign-overwrite conflicts**
+(same package + different debug signature). Your existing library database/media.db is
+preserved on upgrade installs with the same signature only; a fresh debug-signed install
+starts with an empty library but your files on storage are untouched.
+
+## What changed
+
+1. **Auto-rescan on open (the main fix).** Every time the app comes to the foreground
+   (including cold start), it now refreshes the local MediaStore import
+   (`VideoStoreImportService.startService`), then automatically scrapes never-scraped
+   files via TMDB. Stock NOVA's "rescan when opening" only refreshed *network shares*
+   and was off by default — that's why new local files were invisible until manual rescan.
+   Toggle: Settings → Storage → "Rescan local library on open" (default ON).
+   Manual drawer Rescan (left menu, both phone and TV UI) runs the same chain on demand.
+2. **AI fallback for messy filenames.** Deterministic parsing/TMDB first, always.
+   Only when that finds nothing, the app asks your AI endpoint to normalize
+   filename+folder into `{type,title,year,season,episode}` and retries the TMDB search
+   once with that suggestion. Configure under Settings → **AI integration**:
+   enable toggle, Base URL (OpenAI-compatible, e.g. `https://api.openai.com/v1`),
+   API key (masked; summary shows only last 4 chars), Model, optional extra headers
+   (`Key: Value` lines), timeout — plus a **Test connection** button.
+   The key stays on-device in app-private prefs; it is never logged or committed.
+   AI guesses below 0.3 confidence, TV guesses without season/episode, and any
+   HTTP/network failure safely fall back to the stock unscraped state.
+3. **Local-only deload.** Shared folders, media servers, network shortcuts and
+   cloud/provider entries are hidden in both UIs, and the Network-shares settings
+   screen is hidden. Code is retained: pref `nova_local_only=false` (default `true`
+   in this fork) restores everything.
+
+## Verification performed
+
+- **Unit tests (new, all passing):** `LocalLibraryRescanPolicyTest` 3/3 (default-on
+  policy), `AiTitleNormalizerTest` 10/10 (valid/fenced/TV/low-confidence/garbage/
+  HTTP-failure/header-parsing/request-shape incl. "key never in body").
+- **Existing suites, zero regressions vs vanilla baseline:**
+  Video 269 tests / 39 pre-existing failures, MediaLib 338 / 18, FileCoreLibrary
+  230 / 10. Every pre-existing failure was reproduced on the untouched v6.6 code
+  first (Robolectric "API level 23 is not available" + localhost-stream tests in
+  the untouched FileCoreLibrary module) — none are caused by this fork.
+- **APK built** from the forked tree (universal debug).
+- **Live AI check:** the provider configured in the local OpenCode config was
+  reached (tokenharbor.ai) with a well-formed OpenAI-compatible request, but the
+  account rejected completions (HTTP 402 on the paid model, 403 on the free model).
+  So a *successful* live AI round-trip is **not yet verified** — the client, parsing
+  and fallback are unit-tested, and non-200 responses degrade safely. Add balance or
+  paste a working key in the app and use Test connection to confirm end-to-end.
+
+## Manual test checklist (on your phone/TV)
+
+1. Copy a new, well-named movie into local storage **while NOVA is closed**. Open NOVA → the movie appears and scrapes (poster/info) without touching Settings.
+2. Add a badly-named file (e.g. `impossible.assembly.cut.2024.mkv`). Enable AI in Settings with a working endpoint/key/model → open app → file gets matched via TMDB and shows proper title/poster. (Non-scraped view shows it until matched.)
+3. Drawer **Rescan** (phone left menu + TV preferences row) → library refreshes immediately.
+4. Confirm Shared folders / Media servers / Network shortcuts / Cloud are absent from the drawer, and Settings has no Network-shares screen. Internal storage, SD/USB entries remain.
+5. Turn AI off (or enter a wrong key) → badly-named file simply stays unscraped; nothing crashes, well-named files still scrape normally.
+6. Toggle Storage → "Rescan local library on open" OFF → relaunch: new files no longer auto-appear (proves the toggle), manual Rescan still works.
+
+## Rebuilding
+
+Layout is the standard `repo sync` tree under `nova/` (`Video`, `MediaLib`,
+`FileCoreLibrary`, `AVP`, `native/...` prebuilts already cloned; SDK platform
+android-37.0 installed). On this Windows machine:
+
+```bash
+export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
+export ANDROID_SDK_ROOT="/c/Users/ASUS/AppData/Local/Android/Sdk"
+export READLINK=readlink SED=sed   # android-setup-light.sh only sets these on Linux/macOS
+cd nova/Video
+./gradlew testNoamazonDebugUnitTest :MediaLib:testDebugUnitTest -PskipNdkBuild
+./gradlew assembleNoamazonDebug -Puniversal -PskipNdkBuild
+```
+
+`-PskipNdkBuild` (fork-local guard in `MediaLib/build.gradle`, off by default on
+Linux) skips the `make`-driven native build hook, which cannot nest under Gradle
+on Windows. Native libs in `MediaLib/libs/` were built beforehand via
+`make native_build_native/avos` + the Makefile's copy macros; omit the flag on
+Linux for a full from-scratch native build. A machine-local POSIX `ndk-build`
+shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
+
+## Commits
+
+- MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding
+- Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
+
+## Known limitations
+
+- Debug-signed APK (not Play/release signed; no keystore was supplied).
+- No on-device run was performed in this environment — checklist above is the
+  device-side verification still to do.
+- AI only fires when deterministic scraping finds *nothing*; a confidently wrong
+  TMDB match from a garbage name is not second-guessed.
+- Pre-existing upstream test failures (above) remain; they predate this fork.
