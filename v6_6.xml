@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
+  <!-- Nova Local fork (ashishexee): the four app repos resolve from the fork
+       org at branch local-only; native builders/prebuilts stay upstream. -->
   <remote name="github" fetch="." />
+  <remote name="upstream" fetch="https://github.com/nova-video-player/" />
 
-  <default revision="master" remote="github" />
+  <default revision="master" remote="upstream" />
 
-  <project path="AVP" name="aos-AVP" revision="nova" >
+  <project path="AVP" name="aos-AVP" remote="github" revision="local-only" >
     <copyfile src="Makefile" dest="Makefile" />
   </project>
 
-  <project path="Video" name="aos-Video" revision="v6.6" />
-  <project path="MediaLib" name="aos-MediaLib" revision="v6.6" />
-  <project path="FileCoreLibrary" name="aos-FileCoreLibrary" revision="v6.6" />
+  <project path="Video" name="aos-Video" remote="github" revision="local-only" />
+  <project path="MediaLib" name="aos-MediaLib" remote="github" revision="local-only" />
+  <project path="FileCoreLibrary" name="aos-FileCoreLibrary" remote="github" revision="local-only" />
 
   <project path="native/avos" name="aos-avos" revision="v6.6" />
   <project path="native/audiocompress" name="aos-audiocompress" />
