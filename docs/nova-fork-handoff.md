@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-12-nova-local-rescan-ai-design.md` · Plan
 
 - **File:** `nova/Video/build/outputs/apk/noamazon/debug/org.courville.nova.local-6060012-6.6.12-debug.apk`
 - **Size:** 108 MB (universal, all 4 ABIs, debug-signed — installable as-is; no keystore needed)
-- **SHA-256:** `d6eb83aafe1cd042d39531c7a46101af29086ced8dfa2dc366efcff2c014fd28`
+- **SHA-256:** `d63b6fe0b6a126b5b5d339ceeb3209552d39928a99c12d505260589a1bf51e84`
 - **Package:** `org.courville.nova.local`, launcher label **Nova Local** (verified via `aapt2 dump badging`)
 - Contains 88 native `.so` files (19 per ABI: avos, ffmpeg suite, dav1d, opus, mysofa, torrentd, …)
 
@@ -33,7 +33,13 @@ library/settings are not migrated — treat this as a fresh install of the fork.
    MediaLib) — previously the drawer path skipped the volume scan, so files
    downloaded while Nova was backgrounded (not yet MediaStore-indexed) never
    appeared. Manual taps bypass the 15s auto-debounce, pulse the tapped row,
-   and show a "Rescanning storage devices" toast.
+   and show a "Rescanning storage devices" toast. The automatic
+   foreground rescan uses the same volume scan (files downloaded while
+   Nova was away are not yet MediaStore-indexed, so an import kick alone
+   silently finds nothing — each indexed file re-kicks the import from
+   the scan listener) and shows a bottom **"Auto rescan started —
+   scanning local storage"** toast, but only when the chain actually
+   starts (preference on + debounce gate passed).
 2. **AI fallback for messy filenames.** Deterministic parsing/TMDB first, always.
    Only when that finds nothing, the app asks your AI endpoint to normalize
    filename+folder+**full file metadata (duration, resolution, file size)** into
@@ -146,7 +152,7 @@ shim also exists in the NDK directory (Windows NDK ships only `ndk-build.cmd`).
 ## Commits
 
 - MediaLib: `cfd29cc` build guard · `18622e7` LocalLibraryRescan · `f785a86` AI normalizer+settings+tests · `e3e51e3` AutoScrapeService AI retry · `fbcffdf` fork provider authorities · `125d862` AI metadata context + persistent 2-try budget
-- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button · `ab86cd0` remembered external player (superseded) · `a53c0ba` REX Player as THE external player · `ee65660` instant local REX launch · `f9294bb` drawer Rescan storage == Settings rescan (MediaLib `11f16d4`)
+- Video: `73bb3be` foreground init + drawer wiring · `b3f014c` AI settings UI · `87df98d` local-only hiding · `e7f937a` package rename to `org.courville.nova.local` · `9a04dd3` Rescan-storage prominence, credits, Help/Sponsor removal · `35a0ac4` Get info by AI button · `ab86cd0` remembered external player (superseded) · `a53c0ba` REX Player as THE external player · `ee65660` instant local REX launch · `f9294bb` drawer Rescan storage == Settings rescan (MediaLib `11f16d4`, `941ab5f` auto-scan + banner)
 - FileCoreLibrary: `d2de67b` app-specific dirs follow new package
 - Design/plan/ledger: `AVP/docs/superpowers/...`, `AVP/.superpowers/sdd/.../progress.md`
 
